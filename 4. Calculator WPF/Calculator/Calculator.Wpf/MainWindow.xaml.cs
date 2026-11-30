@@ -1,4 +1,4 @@
-﻿using Calculator.Wpf.ViewModels;
+using Calculator.Wpf.ViewModels;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -32,6 +32,37 @@ namespace Calculator.Wpf
         {
             var digitString = ((Button)sender).Content as string;
             ViewModel.PressDigit(digitString);
+        }
+
+        private void ActionButton_Click(object sender, RoutedEventArgs e)
+        {
+            ViewModel.PressAction((string)((Button)sender).Content);
+        }
+
+        private void HistoryButton_Click(object sender, RoutedEventArgs e)
+        {
+            var item = HistoryList.SelectedItem as MainWindowViewModel.HistoryItem;
+            if (item != null) ViewModel.UseValue(item.Result);
+        }
+
+        private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            var key = e.Key;
+            if (key >= Key.NumPad0 && key <= Key.NumPad9)
+                ViewModel.PressDigit((key - Key.NumPad0).ToString());
+            else if (key >= Key.D0 && key <= Key.D9 && Keyboard.Modifiers == ModifierKeys.None)
+                ViewModel.PressDigit((key - Key.D0).ToString());
+            else if (key == Key.Decimal || key == Key.OemPeriod || key == Key.OemComma) ViewModel.PressDigit(".");
+            else if (key == Key.Add || (key == Key.OemPlus && Keyboard.Modifiers == ModifierKeys.Shift)) ViewModel.PressOperatin("+");
+            else if (key == Key.Subtract || key == Key.OemMinus) ViewModel.PressOperatin("-");
+            else if (key == Key.Multiply || (key == Key.D8 && Keyboard.Modifiers == ModifierKeys.Shift)) ViewModel.PressOperatin("*");
+            else if (key == Key.Divide || key == Key.OemQuestion) ViewModel.PressOperatin("/");
+            else if (key == Key.Return || key == Key.OemPlus) ViewModel.PressOperatin("=");
+            else if (key == Key.Escape) ViewModel.PressClear();
+            else if (key == Key.Delete) ViewModel.PressAction("CE");
+            else if (key == Key.Back) ViewModel.PressAction("⌫");
+            else return;
+            e.Handled = true;
         }
 
         private void ClearButton_Click(object sender, RoutedEventArgs e)
