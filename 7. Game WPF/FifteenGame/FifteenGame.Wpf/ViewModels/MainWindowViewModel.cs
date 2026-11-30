@@ -1,4 +1,4 @@
-﻿using FifteenGame.Business.Models;
+using FifteenGame.Business.Models;
 using FifteenGame.Business.Services;
 using System;
 using System.Collections.Generic;
@@ -17,6 +17,13 @@ namespace FifteenGame.Wpf.ViewModels
 
         public ObservableCollection<CellViewModel> Cells { get; } = new ObservableCollection<CellViewModel>();
 
+        public const int MoveLimit = 250;
+        public int MoveCount { get; private set; }
+        public bool Won => _service.IsGameOver(_model);
+        public bool Finished => Won || MoveCount >= MoveLimit;
+        public string Status => (Won ? "Победа!" : Finished ? "Поражение: лимит ходов исчерпан." : "Соберите числа от 1 до 15.")
+            + $"  Ходы: {MoveCount}/{MoveLimit}";
+
         public MainWindowViewModel()
         {
             Initialize();
@@ -24,15 +31,19 @@ namespace FifteenGame.Wpf.ViewModels
 
         public void Initialize()
         {
-            _service.Shuffle(_model);
+            do { _service.Shuffle(_model); } while (Won);
+            MoveCount = 0;
+            OnPropertyChanged(nameof(Status));
             LoadViewModel(_model);
         }
 
         public void MakeMove(MoveDirection direction, Action gameFinishedAction)
         {
-            _service.MakeMove(_model, direction);
+            if (Finished || !_service.MakeMove(_model, direction)) return;
+            MoveCount++;
+            OnPropertyChanged(nameof(Status));
             LoadViewModel(_model);
-            if (_service.IsGameOver(_model))
+            if (Finished)
             {
                 gameFinishedAction?.Invoke();
             }

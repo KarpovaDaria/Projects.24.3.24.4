@@ -1,4 +1,4 @@
-﻿using FifteenGame.Business.Models;
+using FifteenGame.Business.Models;
 using FifteenGame.Wpf.ViewModels;
 using System;
 using System.Collections.Generic;
@@ -35,9 +35,14 @@ namespace FifteenGame.Wpf
             ViewModel.MakeMove(direction, OnGameFinished);
         }
 
+        private void NewGame_Click(object sender, RoutedEventArgs e)
+        {
+            ViewModel.Initialize();
+        }
+
         private void OnGameFinished()
         {
-            if (MessageBox.Show("Ира окончена. Повторить?", "Поздравляем!", MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
+            if (MessageBox.Show(ViewModel.Status + " Повторить?", "Игра завершена", MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
             {
                 ViewModel.Initialize();
             }
