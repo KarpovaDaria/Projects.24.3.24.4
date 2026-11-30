@@ -1,4 +1,4 @@
-﻿using FifteenGame.Common.BusinessModels;
+using FifteenGame.Common.BusinessModels;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -12,6 +12,10 @@ namespace FifteenGame.Common.Contracts.Services
         GameModel GetByGameId(int gameId);
 
         GameModel GetByUserId(int userId);
+
+        GameModel NewGame(int userId);
+
+        IEnumerable<GameModel> GetHistory(int userId);
 
         bool IsGameOver(int gameId);
 

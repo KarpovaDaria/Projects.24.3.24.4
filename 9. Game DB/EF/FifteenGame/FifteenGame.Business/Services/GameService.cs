@@ -1,4 +1,4 @@
-﻿using FifteenGame.Common.BusinessModels;
+using FifteenGame.Common.BusinessModels;
 using FifteenGame.Common.Contracts.Repositories;
 using FifteenGame.Common.Contracts.Services;
 using FifteenGame.Common.Definitions;
@@ -29,18 +29,28 @@ namespace FifteenGame.Business.Services
         public GameModel GetByUserId(int userId)
         {
             var dtos = _repository.GetByUserId(userId);
-            var dto = dtos.LastOrDefault();
+            var dto = dtos.OrderByDescending(game => game.Id).FirstOrDefault();
             if (dto != null)
             {
                 return FromDto(dto);
             }
 
+            return NewGame(userId);
+        }
+
+        public IEnumerable<GameModel> GetHistory(int userId)
+        {
+            return _repository.GetByUserId(userId).OrderByDescending(game => game.Id).Select(FromDto).ToList();
+        }
+
+        public GameModel NewGame(int userId)
+        {
             var game = new GameModel
             {
                 UserId = userId,
             };
 
-            Shuffle(game);
+            do { Shuffle(game); } while (IsGameOver(game));
             var gameId = _repository.Save(ToDto(game));
 
             return GetByGameId(gameId);
@@ -65,7 +75,7 @@ namespace FifteenGame.Business.Services
         public bool IsGameOver(int gameId)
         {
             var dto = _repository.GetByGameId(gameId);
-            return IsGameOver(FromDto(dto));
+            return dto != null && IsGameOver(FromDto(dto));
         }
 
         public bool IsGameOver(GameModel model)
@@ -106,9 +116,10 @@ namespace FifteenGame.Business.Services
             var dto = _repository.GetByGameId(gameId);
             var model = FromDto(dto);
 
-            MakeMove(model, direction);
-
-            _repository.Save(ToDto(model));
+            if (model != null && model.MoveCount < 250 && !IsGameOver(model) && MakeMove(model, direction))
+            {
+                _repository.Save(ToDto(model));
+            }
             return model;
         }
 

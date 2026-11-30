@@ -1,4 +1,4 @@
-﻿using FifteenGame.Common.Contracts.Repositories;
+using FifteenGame.Common.Contracts.Repositories;
 using FifteenGame.Common.Definitions;
 using FifteenGame.Common.Dtos;
 using FifteenGame.DataAccess.EF.DataContext;
@@ -108,9 +108,7 @@ namespace FifteenGame.DataAccess.EF.Repositories
                 }
 
                 game.MoveCount = gameDto.MoveCount;
-                context.SaveChanges();
 
-                bool updated = false;
                 for (int row = 0; row < Constants.RowCount; row++)
                 {
                     for (int column = 0; column < Constants.ColumnCount; column++)
@@ -125,15 +123,12 @@ namespace FifteenGame.DataAccess.EF.Repositories
                         {
                             selectedCell.Row = row;
                             selectedCell.Column = column;
-                            updated = true;
+
                         }
                     }
                 }
 
-                if (updated)
-                {
-                    context.SaveChanges();
-                }
+                context.SaveChanges();
 
                 return gameDto.Id;
             }

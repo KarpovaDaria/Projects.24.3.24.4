@@ -1,4 +1,4 @@
-﻿using FifteenGame.Business.Services;
+using FifteenGame.Business.Services;
 using FifteenGame.Common.BusinessModels;
 using FifteenGame.Common.Contracts.Services;
 using FifteenGame.Common.Definitions;
@@ -27,6 +27,57 @@ namespace FifteenGame.Wpf.ViewModels
 
         public int MoveCount => _model?.MoveCount ?? 0;
 
+        public string Status { get; private set; } = "Войдите, чтобы открыть игру.";
+
+        public bool CanPlay => _user != null;
+
+        private bool _finished;
+
+        public sealed class SavedGame
+        {
+            internal GameModel Model { get; set; }
+            public string Summary { get; set; }
+        }
+
+        public IEnumerable<SavedGame> GetHistory()
+        {
+            if (_user == null) return Enumerable.Empty<SavedGame>();
+            return _service.GetHistory(_user.Id).Select(game => new SavedGame
+            {
+                Model = game,
+                Summary = $"Игра №{game.Id} · {Describe(game)} · {game.MoveCount}/250",
+            }).ToList();
+        }
+
+        public void Restore(SavedGame game)
+        {
+            if (game == null || game.Model.UserId != _user?.Id) return;
+            ShowGame(game.Model);
+        }
+
+        private static string Describe(GameModel game)
+        {
+            bool won = true;
+            for (var row = 0; row < Constants.RowCount; row++)
+            for (var column = 0; column < Constants.ColumnCount; column++)
+            {
+                var expected = row * Constants.ColumnCount + column + 1;
+                if (expected == Constants.RowCount * Constants.ColumnCount) expected = Constants.FreeCellValue;
+                if (game[row, column] != expected) won = false;
+            }
+            return won ? "Победа!" : game.MoveCount >= 250 ? "Поражение: лимит ходов исчерпан." : "Игра продолжается.";
+        }
+
+        private void ShowGame(GameModel game)
+        {
+            if (game == null) return;
+            _model = game;
+            Status = Describe(game);
+            _finished = Status != "Игра продолжается.";
+            OnPropertyChanged(nameof(Status));
+            LoadViewModel(game);
+        }
+
         public MainWindowViewModel()
         {
             _model = new GameModel();
@@ -35,34 +86,28 @@ namespace FifteenGame.Wpf.ViewModels
 
         public void CommitUser(UserModel userModel)
         {
+            ShowGame(_service.GetByUserId(userModel.Id));
             _user = userModel;
             OnPropertyChanged(nameof(UserName));
-
-            _model = _service.GetByUserId(_user.Id);
-            LoadViewModel(_model);
+            OnPropertyChanged(nameof(CanPlay));
         }
 
         public void Initialize()
         {
-            _model = _service.GetByUserId(_user.Id);
-            LoadViewModel(_model);
+            if (_user != null) ShowGame(_service.NewGame(_user.Id));
         }
 
         public void MakeMove(MoveDirection direction, Action gameFinishedAction)
         {
-            _model = _service.MakeMove(_model.Id, direction);
-            LoadViewModel(_model);
-
-            if (_service.IsGameOver(_model.Id))
-            {
-                _service.RemoveGame(_model.Id);
-                gameFinishedAction?.Invoke();
-            }
+            if (_user == null || _finished || direction == MoveDirection.None) return;
+            ShowGame(_service.MakeMove(_model.Id, direction));
+            if (_finished) gameFinishedAction?.Invoke();
         }
 
         private void LoadViewModel(GameModel model)
         {
             Cells.Clear();
+            if (model.Id == 0) return;
             for (int row = 0; row < Constants.RowCount; row++)
             {
                 for (int column = 0; column < Constants.ColumnCount; column++)

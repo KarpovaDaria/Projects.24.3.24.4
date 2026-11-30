@@ -1,4 +1,4 @@
-﻿using FifteenGame.Common.Contracts.Repositories;
+using FifteenGame.Common.Contracts.Repositories;
 using FifteenGame.Common.Definitions;
 using FifteenGame.Common.Dtos;
 using Npgsql;
@@ -200,39 +200,43 @@ values (@gameId, @row, @column, @value)
             using (var connection = new NpgsqlConnection(ConnectionString))
             {
                 connection.Open();
-                int gameId;
-
-
-                using (var command = new NpgsqlCommand(insertGameQuery, connection) { CommandType = System.Data.CommandType.Text })
+                using (var transaction = connection.BeginTransaction())
                 {
-                    command.Parameters.AddWithValue("userId", gameDto.UserId);
-                    command.Parameters.AddWithValue("moveCount", gameDto.MoveCount);
-                    var insertResult = command.ExecuteScalar();
-                    gameId = (int)insertResult;
-                }
+                    int gameId;
 
-                for (int row = 0; row < Constants.RowCount; row++)
-                {
-                    for (int column = 0; column < Constants.ColumnCount; column++)
+
+                    using (var command = new NpgsqlCommand(insertGameQuery, connection, transaction) { CommandType = System.Data.CommandType.Text })
                     {
-                        if (gameDto.Cells[row, column] == Constants.FreeCellValue)
-                        {
-                            continue;
-                        }
+                        command.Parameters.AddWithValue("userId", gameDto.UserId);
+                        command.Parameters.AddWithValue("moveCount", gameDto.MoveCount);
+                        var insertResult = command.ExecuteScalar();
+                        gameId = (int)insertResult;
+                    }
 
-                        using (var command = new NpgsqlCommand(insertCellQuery, connection) { CommandType = System.Data.CommandType.Text })
+                    for (int row = 0; row < Constants.RowCount; row++)
+                    {
+                        for (int column = 0; column < Constants.ColumnCount; column++)
                         {
-                            command.Parameters.AddWithValue("gameId", gameId);
-                            command.Parameters.AddWithValue("row", row);
-                            command.Parameters.AddWithValue("column", column);
-                            command.Parameters.AddWithValue("value", gameDto.Cells[row, column]);
+                            if (gameDto.Cells[row, column] == Constants.FreeCellValue)
+                            {
+                                continue;
+                            }
 
-                            command.ExecuteNonQuery();
+                            using (var command = new NpgsqlCommand(insertCellQuery, connection, transaction) { CommandType = System.Data.CommandType.Text })
+                            {
+                                command.Parameters.AddWithValue("gameId", gameId);
+                                command.Parameters.AddWithValue("row", row);
+                                command.Parameters.AddWithValue("column", column);
+                                command.Parameters.AddWithValue("value", gameDto.Cells[row, column]);
+
+                                command.ExecuteNonQuery();
+                            }
                         }
                     }
-                }
 
-                return gameId;
+                    transaction.Commit();
+                    return gameId;
+                }
             }
         }
 
@@ -268,68 +272,73 @@ where
             using (var connection = new NpgsqlConnection(ConnectionString))
             {
                 connection.Open();
-                int gameId = gameDto.Id;
-
-                using (var command = new NpgsqlCommand(updateGameQuery, connection) { CommandType = System.Data.CommandType.Text })
+                using (var transaction = connection.BeginTransaction())
                 {
-                    command.Parameters.AddWithValue("gameId", gameId);
-                    command.Parameters.AddWithValue("moveCount", gameDto.MoveCount);
-                    command.ExecuteNonQuery();
-                }
+                    int gameId = gameDto.Id;
 
-                var cells = new List<Cell>();
-                using (var command = new NpgsqlCommand(selectCellsQuery, connection) { CommandType = System.Data.CommandType.Text })
-                {
-                    command.Parameters.AddWithValue("gameId", gameId);
-
-                    using (var reader = command.ExecuteReader())
+                    using (var command = new NpgsqlCommand(updateGameQuery, connection, transaction) { CommandType = System.Data.CommandType.Text })
                     {
-                        while (reader.Read())
+                        command.Parameters.AddWithValue("gameId", gameId);
+                        command.Parameters.AddWithValue("moveCount", gameDto.MoveCount);
+                        command.ExecuteNonQuery();
+                    }
+
+                    var cells = new List<Cell>();
+                    using (var command = new NpgsqlCommand(selectCellsQuery, connection, transaction) { CommandType = System.Data.CommandType.Text })
+                    {
+                        command.Parameters.AddWithValue("gameId", gameId);
+
+                        using (var reader = command.ExecuteReader())
                         {
-                            cells.Add(new Cell
+                            while (reader.Read())
                             {
-                                Id = reader.GetInt32(0),
-                                Row = reader.GetInt32(1),
-                                Column = reader.GetInt32(2),
-                                Value = reader.GetInt32(3),
-                            });
+                                cells.Add(new Cell
+                                {
+                                    Id = reader.GetInt32(0),
+                                    Row = reader.GetInt32(1),
+                                    Column = reader.GetInt32(2),
+                                    Value = reader.GetInt32(3),
+                                });
+                            }
                         }
                     }
-                }
 
-                int row = -1;
-                int column = -1;
-                Cell selectedCell = null;
+                    int row = -1;
+                    int column = -1;
+                    Cell selectedCell = null;
 
-                for (row = 0; row < Constants.RowCount; row++)
-                {
-                    for (column = 0; column < Constants.ColumnCount; column++)
+                    for (row = 0; row < Constants.RowCount; row++)
                     {
-                        if (gameDto.Cells[row, column] == Constants.FreeCellValue)
+                        for (column = 0; column < Constants.ColumnCount; column++)
                         {
-                            continue;
-                        }
+                            if (gameDto.Cells[row, column] == Constants.FreeCellValue)
+                            {
+                                continue;
+                            }
 
-                        selectedCell = cells.First(c => c.Value == gameDto.Cells[row, column]);
-                        if (selectedCell.Row != row || selectedCell.Column != column)
-                        {
-                            goto cellFound;
+                            selectedCell = cells.First(c => c.Value == gameDto.Cells[row, column]);
+                            if (selectedCell.Row != row || selectedCell.Column != column)
+                            {
+                                goto cellFound;
+                            }
                         }
                     }
+
+                    transaction.Commit();
+                    return gameId;
+
+                cellFound:
+                    using (var command = new NpgsqlCommand(updateCellQuery, connection, transaction) { CommandType = System.Data.CommandType.Text })
+                    {
+                        command.Parameters.AddWithValue("row", row);
+                        command.Parameters.AddWithValue("column", column);
+                        command.Parameters.AddWithValue("cellId", selectedCell.Id);
+                        command.ExecuteNonQuery();
+                    }
+
+                    transaction.Commit();
+                    return gameId;
                 }
-
-                return gameId;
-
-            cellFound:
-                using (var command = new NpgsqlCommand(updateCellQuery, connection) { CommandType = System.Data.CommandType.Text })
-                {
-                    command.Parameters.AddWithValue("row", row);
-                    command.Parameters.AddWithValue("column", column);
-                    command.Parameters.AddWithValue("cellId", selectedCell.Id);
-                    command.ExecuteNonQuery();
-                }
-
-                return gameId;
             }
         }
 
