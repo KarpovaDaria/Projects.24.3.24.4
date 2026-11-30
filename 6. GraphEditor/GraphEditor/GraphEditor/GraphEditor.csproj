@@ -46,6 +46,7 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="GraphForm.cs" />
     <Compile Include="GraphEditorForm.cs">
       <SubType>Form</SubType>
     </Compile>

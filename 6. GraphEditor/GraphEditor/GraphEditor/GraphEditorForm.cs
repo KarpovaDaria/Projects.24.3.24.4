@@ -1,4 +1,4 @@
-﻿using GraphEditor.ViewServices;
+using GraphEditor.ViewServices;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -21,6 +21,12 @@ namespace GraphEditor
         public GraphEditorForm()
         {
             InitializeComponent();
+            var graphMenu = new ToolStripMenuItem("Графы");
+            graphMenu.Click += (sender, args) =>
+            {
+                using (var graphForm = new GraphForm()) graphForm.ShowDialog(this);
+            };
+            MainMenuStrip.Items.Add(graphMenu);
         }
 
         private void GraphEditorForm_Paint(object sender, PaintEventArgs e)
