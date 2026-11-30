@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -14,6 +14,8 @@ namespace Calculator.Business.Models
 
         internal string OperationCode { get; set; }
 
-        internal bool IsLastDigitPressed { get; set; }
+        internal string Entry { get; set; }
+
+        internal string Error { get; set; }
     }
 }
