@@ -1,4 +1,7 @@
-﻿using FifteenGame.Common.BusinessDtos;
+using FifteenGame.Business.Services;
+using FifteenGame.Common.Contracts.Repositories;
+using FifteenGame.Common.Dtos;
+using FifteenGame.Common.BusinessDtos;
 using FifteenGame.Common.BusinessModels;
 using FifteenGame.Common.Contracts.Services;
 using FifteenGame.Common.Definitions;
@@ -16,32 +19,81 @@ namespace FifteenGame.WebApi.Controllers
 {
     public class GamesController : ApiController
     {
-        private IGameService _gameService = NinjectKernel.Instance.Get<IGameService>();
+        private const int MoveLimit = 250;
+        private static readonly object GameLock = new object();
+
+        private readonly IGameService _gameService = NinjectKernel.Instance.Get<IGameService>();
 
         [HttpGet]
         [Route("api/games/get-by-user-id/{userId}")]
         public GameReply GetByUserId(int userId)
         {
-            return ToDto(_gameService.GetByUserId(userId));
+            lock (GameLock) return ToDto(_gameService.GetByUserId(userId));
         }
 
         [HttpGet]
         [Route("api/games/get-by-game-id/{gameId}")]
         public GameReply GetByGameId(int gameId)
         {
-            return ToDto(_gameService.GetByGameId(gameId));
+            lock (GameLock) return ToDto(GetGame(gameId));
+        }
+
+        [HttpPost]
+        [Route("api/games/new/{userId}")]
+        public GameReply NewGame(int userId)
+        {
+            lock (GameLock)
+            {
+                var repository = NinjectKernel.Instance.Get<IGameRepository>();
+                var service = (GameService)_gameService;
+                var model = new GameModel { UserId = userId };
+                do { service.Shuffle(model); } while (service.IsGameOver(model));
+                var dto = new GameDto { UserId = userId, MoveCount = 0 };
+                for (int row = 0; row < Constants.RowCount; row++)
+                    for (int column = 0; column < Constants.ColumnCount; column++)
+                        dto.Cells[row, column] = model[row, column];
+
+                return ToDto(GetGame(repository.Save(dto)));
+            }
         }
 
         [HttpPost]
         [Route("api/games/make-move")]
-        public GameReply MakeMove([FromBody] MakeMoveRequest request)
+        public GameReply MakeMove([FromBody] MakeMoveRequest request, int? expectedMoveCount = null)
         {
-            if (!Enum.TryParse<MoveDirection>(request.Direction, out var moveDirection))
-            {
-                return null;
-            }
+            MoveDirection direction;
+            if (request == null || !Enum.TryParse(request.Direction, out direction)
+                || direction == MoveDirection.None || !Enum.IsDefined(typeof(MoveDirection), direction))
+                throw new HttpResponseException(HttpStatusCode.BadRequest);
 
-            return ToDto(_gameService.MakeMove(request.GameId, moveDirection));
+            lock (GameLock)
+            {
+                var model = GetGame(request.GameId);
+                if ((expectedMoveCount.HasValue && expectedMoveCount != model.MoveCount)
+                    || model.MoveCount >= MoveLimit || ((GameService)_gameService).IsGameOver(model)
+                    || !CanMove(model, direction))
+                    return ToDto(model);
+                return ToDto(_gameService.MakeMove(request.GameId, direction));
+            }
+        }
+
+        private GameModel GetGame(int id)
+        {
+            var model = _gameService.GetByGameId(id);
+            if (model == null) throw new HttpResponseException(HttpStatusCode.NotFound);
+            return model;
+        }
+
+        private static bool CanMove(GameModel model, MoveDirection direction)
+        {
+            switch (direction)
+            {
+                case MoveDirection.Left: return model.FreeCellColumn < Constants.ColumnCount - 1;
+                case MoveDirection.Right: return model.FreeCellColumn > 0;
+                case MoveDirection.Up: return model.FreeCellRow < Constants.RowCount - 1;
+                case MoveDirection.Down: return model.FreeCellRow > 0;
+                default: return false;
+            }
         }
 
         [HttpGet]
@@ -50,15 +102,24 @@ namespace FifteenGame.WebApi.Controllers
         {
             return new BooleanReply
             {
-                IsTrue = _gameService.IsGameOver(gameId),
+                IsTrue = IsFinished(gameId),
             };
+        }
+
+        private bool IsFinished(int id)
+        {
+            lock (GameLock)
+            {
+                var model = GetGame(id);
+                return model.MoveCount >= MoveLimit || ((GameService)_gameService).IsGameOver(model);
+            }
         }
 
         [HttpDelete]
         [Route("api/games/remove/{gameId}")]
         public void Remove(int gameId)
         {
-            _gameService.RemoveGame(gameId);
+            lock (GameLock) _gameService.RemoveGame(gameId);
         }
 
         private GameReply ToDto(GameModel model)

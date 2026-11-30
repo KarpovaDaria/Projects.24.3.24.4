@@ -1,4 +1,4 @@
-﻿using FifteenGame.Common.BusinessModels;
+using FifteenGame.Common.BusinessModels;
 using FifteenGame.Wpf.ViewModels;
 using FifteenGame.Wpf.Views;
 using System;
@@ -33,14 +33,34 @@ namespace FifteenGame.Wpf
         private void Grid_MouseDown(object sender, MouseButtonEventArgs e)
         {
             var direction = (MoveDirection)((FrameworkElement)sender).Tag;
-            ViewModel.MakeMove(direction, OnGameFinished);
+            TryServerAction(() => ViewModel.MakeMove(direction, OnGameFinished));
         }
 
         private void OnGameFinished()
         {
-            if (MessageBox.Show("Ира окончена. Повторить?", "Поздравляем!", MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
+            if (MessageBox.Show(ViewModel.Status + " Повторить?", "Игра завершена", MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
             {
                 ViewModel.Initialize();
+            }
+        }
+
+        private void NewGame_Click(object sender, RoutedEventArgs e)
+        {
+            TryServerAction(ViewModel.Initialize);
+        }
+
+        private void Refresh_Click(object sender, RoutedEventArgs e)
+        {
+            TryServerAction(ViewModel.RefreshGame);
+        }
+
+        private void TryServerAction(Action action)
+        {
+            try { action(); }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Не удалось выполнить запрос к серверу. " + ex.GetBaseException().Message,
+                    "Ошибка соединения", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -48,7 +68,7 @@ namespace FifteenGame.Wpf
         {
             var dialog = new UserLoginWindow();
             dialog.ViewModel.MainViewModel = ViewModel;
-            dialog.ShowDialog();
+            if (dialog.ShowDialog() != true) Close();
         }
     }
 }

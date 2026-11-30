@@ -1,4 +1,4 @@
-﻿using FifteenGame.BusinessProxy.Infrastucture;
+using FifteenGame.BusinessProxy.Infrastucture;
 using FifteenGame.Common.BusinessDtos;
 using FifteenGame.Common.BusinessModels;
 using FifteenGame.Common.Contracts.Services;
@@ -53,10 +53,27 @@ namespace FifteenGame.BusinessProxy.Services
 
         public GameModel MakeMove(int gameId, MoveDirection direction)
         {
+            return MakeMove(gameId, direction, null);
+        }
+
+        public GameModel NewGame(int userId)
+        {
+            using (var client = HttpConnection.HttpClient)
+            using (var response = client.PostAsync($"api/games/new/{userId}", null).GetAwaiter().GetResult())
+            {
+                response.EnsureSuccessStatusCode();
+                return FromDto(JsonSerializer.Deserialize<GameReply>(response.Content.ReadAsStringAsync().GetAwaiter().GetResult()));
+            }
+        }
+
+        public GameModel MakeMove(int gameId, MoveDirection direction, int? expectedMoveCount)
+        {
             using (var httpClient = HttpConnection.HttpClient)
             {
                 var httpContent = JsonContent.Create(new MakeMoveRequest { GameId = gameId, Direction = direction.ToString() });
-                var response = httpClient.PostAsync("api/games/make-move", httpContent).Result;
+                var url = "api/games/make-move";
+                if (expectedMoveCount.HasValue) url += "?expectedMoveCount=" + expectedMoveCount.Value;
+                var response = httpClient.PostAsync(url, httpContent).Result;
                 response.EnsureSuccessStatusCode();
 
                 var reply = JsonSerializer.Deserialize<GameReply>(response.Content.ReadAsStringAsync().Result);

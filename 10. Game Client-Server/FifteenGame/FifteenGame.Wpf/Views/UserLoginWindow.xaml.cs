@@ -1,4 +1,4 @@
-﻿using FifteenGame.Wpf.ViewModels;
+using FifteenGame.Wpf.ViewModels;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -28,6 +28,20 @@ namespace FifteenGame.Wpf.Views
         }
 
         private void OkButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(ViewModel.UserName))
+            {
+                MessageBox.Show(this, "Введите имя пользователя.");
+                return;
+            }
+            try { SignIn(); }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Не удалось подключиться к серверу. " + ex.GetBaseException().Message);
+            }
+        }
+
+        private void SignIn()
         {
             if (!ViewModel.FindUser())
             {

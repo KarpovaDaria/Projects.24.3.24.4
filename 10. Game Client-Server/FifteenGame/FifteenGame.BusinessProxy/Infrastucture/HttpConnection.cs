@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Linq;
@@ -11,6 +11,6 @@ namespace FifteenGame.BusinessProxy.Infrastucture
     internal static class HttpConnection
     {
         public static HttpClient HttpClient => 
-            new HttpClient { BaseAddress = new Uri(ConfigurationManager.AppSettings["ServerConnection"]) };
+            new HttpClient { BaseAddress = new Uri(ConfigurationManager.AppSettings["ServerConnection"]), Timeout = TimeSpan.FromSeconds(8) };
     }
 }
