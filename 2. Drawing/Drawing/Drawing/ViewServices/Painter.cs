@@ -1,4 +1,4 @@
-﻿using Drawing.Models;
+using Drawing.Models;
 using Drawing.Services;
 using System;
 using System.Collections.Generic;
@@ -17,7 +17,7 @@ namespace Drawing.ViewServices
 
         private PictureBuilder _builder = new PictureBuilder();
 
-        public void Paint(Rectangle bounds, Graphics g)
+        public void Paint(Rectangle bounds, Graphics g, bool showHarbor)
         {
             _scaler = new Scaler
             {
@@ -29,7 +29,8 @@ namespace Drawing.ViewServices
 
             _graphics = g;
 
-            _builder.DrawPicture(this);
+            if (showHarbor) _builder.DrawHarbor(this);
+            else _builder.DrawPicture(this);
 
             _graphics = null;
         }

@@ -1,4 +1,4 @@
-﻿using Drawing.Models;
+using Drawing.Models;
 using Drawing.ViewServices;
 using System;
 using System.Collections.Generic;
@@ -18,6 +18,37 @@ namespace Drawing.Services
             Width = 19,
             Height = 12,
         };
+
+        public void DrawHarbor(Painter painter)
+        {
+            using (var outline = new Pen(Color.MidnightBlue, 2))
+            using (var beam = new Pen(Color.Gold, 2) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash })
+            using (var roof = new System.Drawing.Drawing2D.HatchBrush(System.Drawing.Drawing2D.HatchStyle.ForwardDiagonal, Color.Maroon, Color.IndianRed))
+            {
+                painter.DrawRectangle(null, Brushes.LightSkyBlue, Area(-5, -1, 19, 12));
+                painter.DrawEllipse(outline, Brushes.Gold, Area(8, 7, 3, 3));
+                painter.DrawRectangle(null, Brushes.SteelBlue, Area(-5, -1, 19, 5));
+                painter.DrawPolygon(outline, Brushes.SeaGreen, new[] { Point(-5, 1), Point(-3, 4), Point(3, 4), Point(6, 1) });
+                painter.DrawRectangle(outline, Brushes.Ivory, Area(-2, 3, 2.5, 5));
+                painter.DrawRectangle(outline, Brushes.IndianRed, Area(-2, 5, 2.5, 1));
+                painter.DrawRectangle(outline, Brushes.Gold, Area(-1.7, 7, 1.9, 1));
+                painter.DrawPolygon(outline, roof, new[] { Point(-2.5, 8), Point(-0.75, 9.5), Point(1, 8) });
+                painter.DrawPolygon(outline, Brushes.SaddleBrown, new[] { Point(7, 0.5), Point(6, 2), Point(12, 2), Point(11, 0.5) });
+                painter.DrawPolygon(outline, Brushes.WhiteSmoke, new[] { Point(9, 2), Point(9, 5.5), Point(11.5, 2) });
+                painter.DrawPie(outline, Brushes.SeaGreen, Area(1, 0, 2, 2), 180, 180);
+                painter.DrawPolygon(beam, null, new[] { Point(0.5, 7.6), Point(7.5, 6.5), Point(7.5, 8.7) });
+            }
+        }
+
+        private static RectangleModel Area(double x, double y, double width, double height)
+        {
+            return new RectangleModel { X = x, Y = y, Width = width, Height = height };
+        }
+
+        private static PointModel Point(double x, double y)
+        {
+            return new PointModel { X = x, Y = y };
+        }
 
         public void DrawPicture(Painter painter)
         {
