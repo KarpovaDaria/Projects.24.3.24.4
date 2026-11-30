@@ -1,4 +1,4 @@
-﻿using CardFile.Wpf.ViewModels;
+using CardFile.Wpf.ViewModels;
 using CardFile.Wpf.Views;
 using Microsoft.Win32;
 using System;
@@ -134,11 +134,24 @@ namespace CardFile.Wpf
             }
 
             ViewModel.SaveEditedCard(window.ViewModel);
+            CollectionViewSource.GetDefaultView(ViewModel.Cards).Refresh();
         }
 
         private void DeleteCardButton_Click(object sender, RoutedEventArgs e)
         {
             ViewModel.DeleteSelectedCard();
+        }
+
+        private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            var query = SearchBox.Text.Trim();
+            var view = CollectionViewSource.GetDefaultView(ViewModel.Cards);
+            view.Filter = item =>
+            {
+                var card = (CardViewModel)item;
+                return new[] { card.InventoryNumber, card.DeviceModel, card.Manufacturer, card.Fio }
+                    .Any(value => (value ?? "").IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0);
+            };
         }
 
         private void Window_Loaded(object sender, RoutedEventArgs e)

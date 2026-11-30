@@ -1,4 +1,4 @@
-﻿using CardFile.DataStore.DataCollection;
+using CardFile.DataStore.DataCollection;
 using CardFile.DataStore.Dtos;
 using System;
 using System.Collections.Generic;
@@ -28,7 +28,7 @@ namespace CardFile.DataStore.FileDataAccess.FileManagers
                         }
 
                         var lineParts = line.Split(';');
-                        if (lineParts.Length != 10)
+                        if (lineParts.Length != 10 && lineParts.Length != 18)
                         {
                             throw new Exception($"В строке файла {fileName} неверное количество полей");
                         }
@@ -62,35 +62,46 @@ namespace CardFile.DataStore.FileDataAccess.FileManagers
 
                         if (DateTime.TryParse(lineParts[7], out var employmentDate))
                         {
-                            newCard.EmploymentDate = employmentDate;
+                            newCard.PurchaseDate = employmentDate;
                         }
                         else
                         {
-                            throw new Exception($"В строке файла {fileName} неверное значение EmploymentDate");
+                            throw new Exception($"В строке файла {fileName} неверное значение PurchaseDate");
                         }
 
                         if (lineParts[8] == "-")
                         {
-                            newCard.DismissalDate = null;
+                            newCard.RetirementDate = null;
                         }
                         else if (DateTime.TryParse(lineParts[8], out var dismissalDate))
                         {
-                            newCard.DismissalDate = dismissalDate;
+                            newCard.RetirementDate = dismissalDate;
                         }
                         else
                         {
-                            throw new Exception($"В строке файла {fileName} неверное значение DismissalDate");
+                            throw new Exception($"В строке файла {fileName} неверное значение RetirementDate");
                         }
 
                         if (decimal.TryParse(lineParts[9], out var salary))
                         {
-                            newCard.Salary = salary;
+                            newCard.Cost = salary;
                         }
                         else
                         {
-                            throw new Exception($"В строке файла {fileName} неверное значение Salary");
+                            throw new Exception($"В строке файла {fileName} неверное значение Cost");
                         }
 
+                        if (lineParts.Length == 18)
+                        {
+                            newCard.InventoryNumber = Encoding.UTF8.GetString(Convert.FromBase64String(lineParts[10]));
+                            newCard.DeviceType = Encoding.UTF8.GetString(Convert.FromBase64String(lineParts[11]));
+                            newCard.Manufacturer = Encoding.UTF8.GetString(Convert.FromBase64String(lineParts[12]));
+                            newCard.DeviceModel = Encoding.UTF8.GetString(Convert.FromBase64String(lineParts[13]));
+                            newCard.SerialNumber = Encoding.UTF8.GetString(Convert.FromBase64String(lineParts[14]));
+                            newCard.Condition = Encoding.UTF8.GetString(Convert.FromBase64String(lineParts[15]));
+                            newCard.Location = Encoding.UTF8.GetString(Convert.FromBase64String(lineParts[16]));
+                            newCard.UnderWarranty = bool.Parse(lineParts[17]);
+                        }
                         records.Add(newCard);
                     }
 
@@ -109,8 +120,18 @@ namespace CardFile.DataStore.FileDataAccess.FileManagers
                     {
                         writer.WriteLine($"{item.Id};{item.FirstName};{item.MiddleName};{item.LastName};" +
                             $"{item.BirthDate.ToShortDateString()};{item.Department};{item.Position};" +
-                            $"{item.EmploymentDate.ToShortDateString()};{item.DismissalDate?.ToShortDateString() ?? "-"};" +
-                            $"{item.Salary}");
+                            $"{item.PurchaseDate.ToShortDateString()};{item.RetirementDate?.ToShortDateString() ?? "-"};" +
+                            $"{item.Cost};" + string.Join(";", new[]
+                            {
+                                Convert.ToBase64String(Encoding.UTF8.GetBytes(item.InventoryNumber ?? "")),
+                                Convert.ToBase64String(Encoding.UTF8.GetBytes(item.DeviceType ?? "")),
+                                Convert.ToBase64String(Encoding.UTF8.GetBytes(item.Manufacturer ?? "")),
+                                Convert.ToBase64String(Encoding.UTF8.GetBytes(item.DeviceModel ?? "")),
+                                Convert.ToBase64String(Encoding.UTF8.GetBytes(item.SerialNumber ?? "")),
+                                Convert.ToBase64String(Encoding.UTF8.GetBytes(item.Condition ?? "")),
+                                Convert.ToBase64String(Encoding.UTF8.GetBytes(item.Location ?? "")),
+                                item.UnderWarranty.ToString(),
+                            }));
                     }
                 }
             }

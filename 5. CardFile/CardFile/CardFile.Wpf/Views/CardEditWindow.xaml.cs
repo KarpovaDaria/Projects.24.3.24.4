@@ -1,4 +1,4 @@
-﻿using CardFile.Wpf.ViewModels;
+using CardFile.Wpf.ViewModels;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -29,6 +29,15 @@ namespace CardFile.Wpf.Views
 
         private void OkButton_Click(object sender, RoutedEventArgs e)
         {
+            if (string.IsNullOrWhiteSpace(ViewModel.InventoryNumber) || string.IsNullOrWhiteSpace(ViewModel.LastName)
+                || string.IsNullOrWhiteSpace(ViewModel.FirstName) || ViewModel.Cost < 0 || Validation.GetHasError(CostInput)
+                || ViewModel.RetirementDate < ViewModel.PurchaseDate
+                || new[] { ViewModel.LastName, ViewModel.FirstName, ViewModel.MiddleName }
+                    .Any(name => name != null && name.IndexOfAny(new[] { ';', '\r', '\n' }) >= 0))
+            {
+                MessageBox.Show("Проверьте инвентарный номер, ФИО ответственного, стоимость и даты.");
+                return;
+            }
             DialogResult = true;
         }
 
@@ -37,14 +46,14 @@ namespace CardFile.Wpf.Views
             DialogResult = false;
         }
 
-        private void IsWorkingTillNowCheckBox_Checked(object sender, RoutedEventArgs e)
+        private void IsInServiceCheckBox_Checked(object sender, RoutedEventArgs e)
         {
-            ViewModel.IsWorkingTillNowChecked();
+            ViewModel.IsInServiceChecked();
         }
 
-        private void IsWorkingTillNowCheckBox_Unchecked(object sender, RoutedEventArgs e)
+        private void IsInServiceCheckBox_Unchecked(object sender, RoutedEventArgs e)
         {
-            ViewModel.IsWorkingTillNowUnchecked();
+            ViewModel.IsInServiceUnchecked();
         }
     }
 }

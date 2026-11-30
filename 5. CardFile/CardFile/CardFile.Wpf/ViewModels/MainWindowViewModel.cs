@@ -1,4 +1,4 @@
-﻿using CardFile.Business.Models;
+using CardFile.Business.Models;
 using CardFile.Business.Services;
 using CardFile.Common.Infrastructure;
 using CardFile.Wpf.Infrastructure;
@@ -27,7 +27,7 @@ namespace CardFile.Wpf.ViewModels
 
         public string FileName { get; private set; }
 
-        public string WindowTitle => string.IsNullOrEmpty(FileName) ? "Картотека" : $"Картотека: {Path.GetFileName(FileName)}";
+        public string WindowTitle => string.IsNullOrEmpty(FileName) ? "Учёт компьютерной техники" : $"Учёт компьютерной техники: {Path.GetFileName(FileName)}";
 
         public MainWindowViewModel()
         {
@@ -50,8 +50,8 @@ namespace CardFile.Wpf.ViewModels
         {
             return new CardViewModel
             {
-                BirthDate = new DateTime(2000, 6, 15),
-                EmploymentDate = new DateTime(2020, 6, 15),
+                IsInService = true,
+                PurchaseDate = DateTime.Today,
             };
         }
 

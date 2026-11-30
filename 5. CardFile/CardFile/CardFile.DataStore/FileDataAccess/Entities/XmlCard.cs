@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -20,6 +20,15 @@ namespace CardFile.DataStore.FileDataAccess.Entities
         /// </summary>
         [XmlAttribute("FirstName")]
         public string FirstName { get; set; }
+
+        public string InventoryNumber { get; set; }
+        public string DeviceType { get; set; }
+        public string Manufacturer { get; set; }
+        public string DeviceModel { get; set; }
+        public string SerialNumber { get; set; }
+        public string Condition { get; set; }
+        public string Location { get; set; }
+        public bool UnderWarranty { get; set; }
 
         /// <summary>
         /// Отчество
@@ -62,32 +71,32 @@ namespace CardFile.DataStore.FileDataAccess.Entities
         /// Дата трудоустройства
         /// </summary>
         [XmlIgnore]
-        public DateTime EmploymentDate { get; set; }
+        public DateTime PurchaseDate { get; set; }
 
         [XmlAttribute("EmploymentDate")]
-        public string EmploymentDateText
+        public string PurchaseDateText
         {
-            get => EmploymentDate.ToShortDateString();
-            set => EmploymentDate = DateTime.Parse(value);
+            get => PurchaseDate.ToShortDateString();
+            set => PurchaseDate = DateTime.Parse(value);
         }
 
         /// <summary>
         /// Дата увольнения
         /// </summary>
         [XmlIgnore]
-        public DateTime? DismissalDate { get; set; }
+        public DateTime? RetirementDate { get; set; }
 
         [XmlAttribute("DismissalDate")]
-        public string DismissalDateText
+        public string RetirementDateText
         {
-            get => DismissalDate?.ToShortDateString() ?? "-";
-            set => DismissalDate = (value == "-") ? (DateTime?)null : DateTime.Parse(value);
+            get => RetirementDate?.ToShortDateString() ?? "-";
+            set => RetirementDate = (value == "-") ? (DateTime?)null : DateTime.Parse(value);
         }
 
         /// <summary>
         /// Оклад
         /// </summary>
         [XmlAttribute("Salary")]
-        public decimal Salary { get; set; }
+        public decimal Cost { get; set; }
     }
 }

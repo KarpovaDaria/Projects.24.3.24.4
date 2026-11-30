@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -17,6 +17,15 @@ namespace CardFile.Business.Models
         /// Имя
         /// </summary>
         public string FirstName { get; set; }
+
+        public string InventoryNumber { get; set; }
+        public string DeviceType { get; set; }
+        public string Manufacturer { get; set; }
+        public string DeviceModel { get; set; }
+        public string SerialNumber { get; set; }
+        public string Condition { get; set; }
+        public string Location { get; set; }
+        public bool UnderWarranty { get; set; }
 
         /// <summary>
         /// Отчество
@@ -46,16 +55,16 @@ namespace CardFile.Business.Models
         /// <summary>
         /// Дата трудоустройства
         /// </summary>
-        public DateTime EmploymentDate { get; set; }
+        public DateTime PurchaseDate { get; set; }
 
         /// <summary>
         /// Дата увольнения
         /// </summary>
-        public DateTime? DismissalDate { get; set; }
+        public DateTime? RetirementDate { get; set; }
 
         /// <summary>
         /// Оклад
         /// </summary>
-        public decimal Salary { get; set; }
+        public decimal Cost { get; set; }
     }
 }

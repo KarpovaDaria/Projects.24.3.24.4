@@ -1,4 +1,4 @@
-﻿using CardFile.Common.Infrastructure;
+using CardFile.Common.Infrastructure;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -18,6 +18,15 @@ namespace CardFile.Wpf.ViewModels
         /// Имя
         /// </summary>
         public string FirstName { get; set; }
+
+        public string InventoryNumber { get; set; }
+        public string DeviceType { get; set; }
+        public string Manufacturer { get; set; }
+        public string DeviceModel { get; set; }
+        public string SerialNumber { get; set; }
+        public string Condition { get; set; }
+        public string Location { get; set; }
+        public bool UnderWarranty { get; set; }
 
         /// <summary>
         /// Отчество
@@ -51,42 +60,42 @@ namespace CardFile.Wpf.ViewModels
         /// <summary>
         /// Дата трудоустройства
         /// </summary>
-        public DateTime EmploymentDate { get; set; }
+        public DateTime PurchaseDate { get; set; }
 
-        public string EmploymentDateText => EmploymentDate.ToShortDateString();
+        public string PurchaseDateText => PurchaseDate.ToShortDateString();
 
         /// <summary>
         /// Дата увольнения
         /// </summary>
-        public DateTime? DismissalDate { get; set; }
+        public DateTime? RetirementDate { get; set; }
 
-        public string DismissalDateText => DismissalDate?.ToShortDateString() ?? "-";
+        public string RetirementDateText => RetirementDate?.ToShortDateString() ?? "-";
 
         /// <summary>
         /// Оклад
         /// </summary>
-        public decimal Salary { get; set; }
+        public decimal Cost { get; set; }
 
-        public string SalaryText => Salary.ToString("c");
+        public string CostText => Cost.ToString("c");
 
-        public bool IsWorkingTillNow { get; set; }
+        public bool IsInService { get; set; }
 
-        public bool IsDismissalDateEnabled => !IsWorkingTillNow;
+        public bool IsRetirementDateEnabled => !IsInService;
 
-        public void IsWorkingTillNowChecked()
+        public void IsInServiceChecked()
         {
-            DismissalDate = null;
+            RetirementDate = null;
 
-            OnPropertyChanged(nameof(DismissalDate));
-            OnPropertyChanged(nameof(IsDismissalDateEnabled));
+            OnPropertyChanged(nameof(RetirementDate));
+            OnPropertyChanged(nameof(IsRetirementDateEnabled));
         }
 
-        public void IsWorkingTillNowUnchecked()
+        public void IsInServiceUnchecked()
         {
-            DismissalDate = DateTime.Today;
+            RetirementDate = DateTime.Today;
 
-            OnPropertyChanged(nameof(DismissalDate));
-            OnPropertyChanged(nameof(IsDismissalDateEnabled));
+            OnPropertyChanged(nameof(RetirementDate));
+            OnPropertyChanged(nameof(IsRetirementDateEnabled));
         }
 
         public void LoadViewModel(CardViewModel card)
@@ -99,17 +108,25 @@ namespace CardFile.Wpf.ViewModels
             //BirthDate = card.BirthDate;
             //Department = card.Department;
             //Position = card.Position;
-            //EmploymentDate = card.EmploymentDate;
-            //DismissalDate = card.DismissalDate;
-            //Salary = card.Salary;
+            //PurchaseDate = card.PurchaseDate;
+            //RetirementDate = card.RetirementDate;
+            //Cost = card.Cost;
 
-            IsWorkingTillNow = !card.DismissalDate.HasValue;
+            IsInService = !card.RetirementDate.HasValue;
             UpdateAll();
         }
 
         private void UpdateAll()
         {
             OnPropertyChanged(nameof(Id));
+            OnPropertyChanged(nameof(InventoryNumber));
+            OnPropertyChanged(nameof(DeviceType));
+            OnPropertyChanged(nameof(Manufacturer));
+            OnPropertyChanged(nameof(DeviceModel));
+            OnPropertyChanged(nameof(SerialNumber));
+            OnPropertyChanged(nameof(Condition));
+            OnPropertyChanged(nameof(Location));
+            OnPropertyChanged(nameof(UnderWarranty));
             OnPropertyChanged(nameof(FirstName));
             OnPropertyChanged(nameof(MiddleName));
             OnPropertyChanged(nameof(LastName));
@@ -117,11 +134,11 @@ namespace CardFile.Wpf.ViewModels
             OnPropertyChanged(nameof(BirthDate));
             OnPropertyChanged(nameof(Department));
             OnPropertyChanged(nameof(Position));
-            OnPropertyChanged(nameof(EmploymentDate));
-            OnPropertyChanged(nameof(DismissalDate));
-            OnPropertyChanged(nameof(Salary));
-            OnPropertyChanged(nameof(IsWorkingTillNow));
-            OnPropertyChanged(nameof(IsDismissalDateEnabled));
+            OnPropertyChanged(nameof(PurchaseDate));
+            OnPropertyChanged(nameof(RetirementDate));
+            OnPropertyChanged(nameof(Cost));
+            OnPropertyChanged(nameof(IsInService));
+            OnPropertyChanged(nameof(IsRetirementDateEnabled));
         }
     }
 }

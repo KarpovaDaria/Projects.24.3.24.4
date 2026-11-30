@@ -1,4 +1,4 @@
-﻿using CardFile.DataStore.DataCollection;
+using CardFile.DataStore.DataCollection;
 using CardFile.DataStore.Dtos;
 using System;
 using System.Collections.Generic;
@@ -18,6 +18,8 @@ namespace CardFile.DataStore.FileDataAccess.FileManagers
                 using (var reader = new BinaryReader(fs))
                 {
                     var records = new List<CardDto>();
+                    var equipmentFormat = fs.Length >= sizeof(int) && reader.ReadInt32() == -1;
+                    if (!equipmentFormat) fs.Position = 0;
 
                     try
                     {
@@ -37,21 +39,32 @@ namespace CardFile.DataStore.FileDataAccess.FileManagers
                             newCard.Position = reader.ReadString();
 
                             ticks = reader.ReadInt64();
-                            newCard.EmploymentDate = new DateTime(ticks);
+                            newCard.PurchaseDate = new DateTime(ticks);
 
                             var isDismissalDatePresent = reader.ReadBoolean();
                             if (isDismissalDatePresent)
                             {
                                 ticks = reader.ReadInt64();
-                                newCard.DismissalDate = new DateTime(ticks);
+                                newCard.RetirementDate = new DateTime(ticks);
                             }
                             else
                             {
-                                newCard.DismissalDate = null;
+                                newCard.RetirementDate = null;
                             }
 
-                            newCard.Salary = reader.ReadDecimal();
+                            newCard.Cost = reader.ReadDecimal();
 
+                            if (equipmentFormat)
+                            {
+                                newCard.InventoryNumber = reader.ReadString();
+                                newCard.DeviceType = reader.ReadString();
+                                newCard.Manufacturer = reader.ReadString();
+                                newCard.DeviceModel = reader.ReadString();
+                                newCard.SerialNumber = reader.ReadString();
+                                newCard.Condition = reader.ReadString();
+                                newCard.Location = reader.ReadString();
+                                newCard.UnderWarranty = reader.ReadBoolean();
+                            }
                             records.Add(newCard);
                         }
                     }
@@ -71,24 +84,33 @@ namespace CardFile.DataStore.FileDataAccess.FileManagers
             {
                 using (var writer = new BinaryWriter(fs))
                 {
+                    writer.Write(-1);
                     foreach (var item in collection.GetAll())
                     {
                         writer.Write(item.Id);
-                        writer.Write(item.FirstName);
-                        writer.Write(item.MiddleName);
-                        writer.Write(item.LastName);
+                        writer.Write(item.FirstName ?? "");
+                        writer.Write(item.MiddleName ?? "");
+                        writer.Write(item.LastName ?? "");
                         writer.Write(item.BirthDate.Ticks);
-                        writer.Write(item.Department);
-                        writer.Write(item.Position);
-                        writer.Write(item.EmploymentDate.Ticks);
+                        writer.Write(item.Department ?? "");
+                        writer.Write(item.Position ?? "");
+                        writer.Write(item.PurchaseDate.Ticks);
 
-                        writer.Write(item.DismissalDate.HasValue);
-                        if (item.DismissalDate.HasValue)
+                        writer.Write(item.RetirementDate.HasValue);
+                        if (item.RetirementDate.HasValue)
                         {
-                            writer.Write(item.DismissalDate.Value.Ticks);
+                            writer.Write(item.RetirementDate.Value.Ticks);
                         }
 
-                        writer.Write(item.Salary);
+                        writer.Write(item.Cost);
+                        writer.Write(item.InventoryNumber ?? "");
+                        writer.Write(item.DeviceType ?? "");
+                        writer.Write(item.Manufacturer ?? "");
+                        writer.Write(item.DeviceModel ?? "");
+                        writer.Write(item.SerialNumber ?? "");
+                        writer.Write(item.Condition ?? "");
+                        writer.Write(item.Location ?? "");
+                        writer.Write(item.UnderWarranty);
                     }
                 }
             }
