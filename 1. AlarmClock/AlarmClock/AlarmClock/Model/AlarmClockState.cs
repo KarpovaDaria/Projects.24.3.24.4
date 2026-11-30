@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -12,6 +12,19 @@ namespace AlarmClock.Model
         /// Время срабатывания
         /// </summary>
         public DateTime AlarmTime { get; set; }
+        public string Name { get; set; } = "Будильник";
+        public List<DayOfWeek> Days { get; } = new List<DayOfWeek>();
+        public DateTime? SnoozeUntil { get; set; }
+
+        public void Schedule(DateTime now, TimeSpan time)
+        {
+            var next = now.Date + time;
+            while (next <= now || (Days.Count > 0 && !Days.Contains(next.DayOfWeek)))
+                next = next.AddDays(1);
+            AlarmTime = next;
+        }
+
+        public override string ToString() => $"{Name} · {AlarmTime:HH:mm} · {(IsAlarmActive ? "вкл." : "выкл.")}";
 
         /// <summary>
         /// Сообщение при срабатывании

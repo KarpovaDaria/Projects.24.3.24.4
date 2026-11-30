@@ -1,4 +1,4 @@
-﻿using AlarmClock.Forms;
+using AlarmClock.Forms;
 using AlarmClock.Model;
 using System;
 using System.Collections.Generic;
@@ -15,7 +15,8 @@ namespace AlarmClock
 {
     public partial class ClockForm : Form
     {
-        private AlarmClockState _clockState = new AlarmClockState();
+        private readonly List<AlarmClockState> _alarms = new List<AlarmClockState>();
+        private AlarmClockState _ringing;
 
         public ClockForm()
         {
@@ -26,35 +27,31 @@ namespace AlarmClock
         {
             DisplayLabel.Text = DateTime.Now.ToLongTimeString();
 
-            if (!_clockState.IsAlarmActive)
+            if (_ringing != null)
             {
+                if (_ringing.IsSoundActive) SystemSounds.Beep.Play();
                 return;
             }
 
-            if (!_clockState.IsAwakeActivated &&
-                DateTime.Now.Minute == _clockState.AlarmTime.Minute &&
-                DateTime.Now.Hour == _clockState.AlarmTime.Hour)
+            var now = DateTime.Now;
+            var alarm = _alarms.Where(item => item.IsAlarmActive && (item.SnoozeUntil ?? item.AlarmTime) <= now)
+                .OrderBy(item => item.SnoozeUntil ?? item.AlarmTime).FirstOrDefault();
+            if (alarm == null) return;
+
+            _ringing = alarm;
+            using (var awake = new AwakeForm { ClockState = alarm })
             {
-                _clockState.IsAwakeActivated = true;
-
-                var awakeForm = new AwakeForm { ClockState = _clockState };
-                awakeForm.FormClosed += AwakeForm_FormClosed;
-
-                awakeForm.ShowDialog();
+                if (alarm.IsSoundActive) SystemSounds.Beep.Play();
+                if (awake.ShowDialog() == DialogResult.Retry)
+                    alarm.SnoozeUntil = DateTime.Now.AddMinutes(5);
+                else
+                {
+                    alarm.SnoozeUntil = null;
+                    if (alarm.Days.Count == 0) alarm.IsAlarmActive = false;
+                    else alarm.Schedule(DateTime.Now, alarm.AlarmTime.TimeOfDay);
+                }
             }
-
-            if (_clockState.IsSoundActive && _clockState.IsAwakeActivated)
-            {
-                SystemSounds.Beep.Play();
-            }
-        }
-
-        private void AwakeForm_FormClosed(object sender, FormClosedEventArgs e)
-        {
-            ((Form)sender).FormClosed -= AwakeForm_FormClosed;
-
-            _clockState.IsAlarmActive = false;
-            _clockState.IsAwakeActivated = false;
+            _ringing = null;
             UpdateView();
         }
 
@@ -71,26 +68,46 @@ namespace AlarmClock
 
         private void SettingsButton_Click(object sender, EventArgs e)
         {
-            var settingsForm = new SettingsForm { ClockState = _clockState };
-
-            if (settingsForm.ShowDialog() != DialogResult.OK)
+            using (var listForm = new Form { Text = "Будильники", ClientSize = new Size(410, 240), StartPosition = FormStartPosition.CenterParent })
             {
-                return;
+                var list = new ListBox { Dock = DockStyle.Fill };
+                var actions = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 40 };
+                listForm.Controls.Add(list);
+                listForm.Controls.Add(actions);
+                Action refresh = () => { list.Items.Clear(); list.Items.AddRange(_alarms.ToArray()); UpdateView(); };
+                var add = new Button { Text = "Добавить", AutoSize = true };
+                var edit = new Button { Text = "Настроить", AutoSize = true };
+                var remove = new Button { Text = "Удалить", AutoSize = true };
+                actions.Controls.AddRange(new Control[] { add, edit, remove });
+                add.Click += (s, e) =>
+                {
+                    var alarm = new AlarmClockState { IsAlarmActive = true };
+                    using (var settings = new SettingsForm { ClockState = alarm })
+                        if (settings.ShowDialog(listForm) == DialogResult.OK) _alarms.Add(alarm);
+                    refresh();
+                };
+                edit.Click += (s, e) =>
+                {
+                    var alarm = list.SelectedItem as AlarmClockState;
+                    if (alarm == null) return;
+                    using (var settings = new SettingsForm { ClockState = alarm }) settings.ShowDialog(listForm);
+                    refresh();
+                };
+                remove.Click += (s, e) =>
+                {
+                    _alarms.Remove(list.SelectedItem as AlarmClockState);
+                    refresh();
+                };
+                refresh();
+                listForm.ShowDialog(this);
             }
-
-            UpdateView();
         }
 
         private void UpdateView()
         {
-            if (_clockState.IsAlarmActive)
-            {
-                Text = $"Будильник. Ожидается срабатывание в {_clockState.AlarmTime.ToShortTimeString()}";
-            }
-            else
-            {
-                Text = "Будильник";
-            }
+            var next = _alarms.Where(alarm => alarm.IsAlarmActive)
+                .OrderBy(alarm => alarm.SnoozeUntil ?? alarm.AlarmTime).FirstOrDefault();
+            Text = next == null ? "Будильник" : $"Будильник · {next.Name} · {next.SnoozeUntil ?? next.AlarmTime:ddd HH:mm}";
         }
     }
 }
