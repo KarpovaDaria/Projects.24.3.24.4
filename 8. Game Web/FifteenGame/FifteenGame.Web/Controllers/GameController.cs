@@ -1,4 +1,4 @@
-﻿using FifteenGame.Business.Models;
+using FifteenGame.Business.Models;
 using FifteenGame.Business.Services;
 using FifteenGame.Web.Models;
 using System;
@@ -13,46 +13,55 @@ namespace FifteenGame.Web.Controllers
     {
         private readonly GameService _service = new GameService();
 
-        // GET: Game
+        private const int MoveLimit = 250;
+
+        private int MoveCount => (int?)Session["GameMoveCount"] ?? 0;
+
         public ActionResult Index()
         {
-            var model = GetGameModel();
-            _service.Shuffle(model);
-            SaveGameModel(model);
-
+            var model = Session["GameModel"] as GameModel ?? StartGame();
+            var won = _service.IsGameOver(model);
+            var lost = !won && MoveCount >= MoveLimit;
+            ViewBag.Finished = won || lost;
+            ViewBag.Status = won ? "Победа!" : lost ? "Поражение: лимит ходов исчерпан." : "Соберите числа от 1 до 15.";
+            ViewBag.MoveCount = MoveCount;
+            ViewBag.MoveLimit = MoveLimit;
+            ViewBag.Round = Session["GameRound"];
             return View(ToViewModel(model));
         }
 
-        public ActionResult MakeMove(string directionText)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult NewGame()
         {
-            var model = GetGameModel();
-            if (Enum.TryParse<MoveDirection>(directionText, out var direction))
-            {
-                _service.MakeMove(model, direction);
-                SaveGameModel(model);
-
-                if (_service.IsGameOver(model))
-                {
-                    ViewBag.IsGameOver = true;
-                }
-            }
-
-            return View("Index", ToViewModel(model));
+            StartGame();
+            return RedirectToAction("Index");
         }
 
-        private GameModel GetGameModel()
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult MakeMove(string directionText, int? moveCount, string round)
         {
-            if (Session.IsNewSession)
+            var model = Session["GameModel"] as GameModel;
+            MoveDirection direction;
+            if (model != null && moveCount == MoveCount && round == (string)Session["GameRound"]
+                && MoveCount < MoveLimit && !_service.IsGameOver(model)
+                && Enum.TryParse(directionText, out direction) && _service.MakeMove(model, direction))
             {
-                Session["GameModel"] = new GameModel();
+                Session["GameModel"] = model;
+                Session["GameMoveCount"] = MoveCount + 1;
             }
-
-            return (GameModel)Session["GameModel"];
+            return RedirectToAction("Index");
         }
 
-        private void SaveGameModel(GameModel model)
+        private GameModel StartGame()
         {
+            var model = new GameModel();
+            do { _service.Shuffle(model); } while (_service.IsGameOver(model));
             Session["GameModel"] = model;
+            Session["GameMoveCount"] = 0;
+            Session["GameRound"] = Guid.NewGuid().ToString("N");
+            return model;
         }
 
         private GameViewModel ToViewModel(GameModel model)
